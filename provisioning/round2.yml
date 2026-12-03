@@ -1,6 +1,6 @@
 ---
 - name: Cài Crypto AD cho vòng 2 vào từng VM đội
-  hosts: meko_teams
+  hosts: meko-teams
   become: true
   gather_facts: false
   vars:

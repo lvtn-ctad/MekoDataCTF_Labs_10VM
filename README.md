@@ -4,7 +4,7 @@ Sandbox có 10 VM đội Kali, một VM Debian `checker` và một router `gatew
 
 | Tệp | Công dụng |
 | --- | --- |
-| `topology.yml` | Topology CyberRangeCZ và nhóm Ansible `meko_teams` |
+| `topology.yml` | Topology CyberRangeCZ và nhóm Ansible `meko-teams` |
 | `inventory-mekodatactf-10vm.yml` | Inventory khi chạy Ansible thủ công từ máy có đường tới LAN |
 | `provisioning/playbook.yml` | Điểm vào CyberRangeCZ để chuẩn bị cả VM đội và VM checker |
 | `provisioning/prepare-meko-teams.yml` | Gói hệ điều hành, cấu hình TCP và tài khoản SSH riêng của các đội |

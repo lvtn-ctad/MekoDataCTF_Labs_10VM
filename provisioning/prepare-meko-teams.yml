@@ -1,6 +1,6 @@
 ---
 - name: Chuẩn bị hệ điều hành và tài khoản cho các VM đội
-  hosts: meko_teams
+  hosts: meko-teams
   become: true
   gather_facts: false
   tasks:
