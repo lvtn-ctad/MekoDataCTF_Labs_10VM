@@ -1,0 +1,3 @@
+---
+- name: Chuẩn bị các VM đội MekoDataCTF
+  ansible.builtin.import_playbook: prepare-meko-teams.yml

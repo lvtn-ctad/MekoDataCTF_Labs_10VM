@@ -1,0 +1,23 @@
+---
+- name: Kiểm tra Meko Boutique từ VM checker
+  hosts: checker
+  gather_facts: false
+  tasks:
+    - name: Xác nhận có đội trong inventory
+      ansible.builtin.assert:
+        that: groups.get('meko_teams', []) | length > 0
+
+    - name: Kiểm tra HTTP health của từng đội
+      ansible.builtin.uri:
+        url: 'http://{{ hostvars[item].user_network_ip }}:{{ meko_boutique_health_port }}{{ meko_boutique_health_path }}'
+        follow_redirects: none
+        use_proxy: false
+        status_code: 200
+        timeout: 5
+      loop: '{{ groups.meko_teams }}'
+      register: meko_boutique_health
+      failed_when: >-
+        meko_boutique_health.status != 200 or
+        (meko_boutique_health.json | default({})).get('status') != 'ok' or
+        (meko_boutique_health.json | default({})).get('service') != 'meko-boutique' or
+        (meko_boutique_health.json | default({})).get('team') != item

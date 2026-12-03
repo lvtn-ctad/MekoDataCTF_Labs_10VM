@@ -1,0 +1,17 @@
+---
+- name: Kiểm tra Meko Crypto từ VM checker
+  hosts: checker
+  gather_facts: false
+  tasks:
+    - name: Xác nhận có đội trong inventory
+      ansible.builtin.assert:
+        that: groups.get('meko_teams', []) | length > 0
+
+    - name: Kiểm tra cổng TCP dịch vụ của từng đội
+      ansible.builtin.wait_for:
+        host: '{{ hostvars[item.0].user_network_ip }}'
+        port: '{{ item.1 }}'
+        timeout: 5
+      loop: '{{ groups.meko_teams | product(meko_crypto_health_ports) | list }}'
+      loop_control:
+        label: '{{ item.0 }}:{{ item.1 }}'

@@ -1,0 +1,4 @@
+---
+meko_boutique_health_port: 80
+meko_boutique_health_path: /health
+meko_crypto_health_ports: [9011, 9012, 9013]
