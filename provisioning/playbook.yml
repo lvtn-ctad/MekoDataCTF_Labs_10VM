@@ -1,3 +1,6 @@
 ---
 - name: Chuẩn bị các VM đội MekoDataCTF
   ansible.builtin.import_playbook: prepare-meko-teams.yml
+
+- name: Chuẩn bị VM checker
+  ansible.builtin.import_playbook: prepare-meko-checker.yml

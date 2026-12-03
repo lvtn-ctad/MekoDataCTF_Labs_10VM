@@ -1,0 +1,12 @@
+---
+- name: Chuẩn bị hệ điều hành cho VM checker
+  hosts: checker
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Cài Python cho các tác vụ kiểm tra dịch vụ
+      ansible.builtin.apt:
+        name: python3
+        state: present
+        update_cache: true
+        cache_valid_time: 3600

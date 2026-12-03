@@ -1,5 +1,5 @@
 ---
-- name: Chuẩn bị 10 VM đội cho Meko Boutique và Meko Crypto
+- name: Chuẩn bị hệ điều hành và tài khoản cho các VM đội
   hosts: meko_teams
   become: true
   gather_facts: false
@@ -8,17 +8,33 @@
       ansible.builtin.assert:
         that:
           - inventory_hostname is match('^team([1-9]|10)$')
-          - inventory_hostname != ansible_user
+          - inventory_hostname != (ansible_user | default('root'))
 
-    - name: Cài thư viện Python cho hai dịch vụ
+    - name: Cài các gói nền cho VM đội
       ansible.builtin.apt:
         name:
-          - python3-flask
-          - python3-ecdsa
-          - python3-pycryptodome
+          - openssh-server
+          - procps
+          - python3
         state: present
         update_cache: true
         cache_valid_time: 3600
+
+    - name: Lưu cấu hình bảo vệ hàng đợi TCP
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-meko-team-network.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          net.ipv4.tcp_syncookies = 1
+          net.ipv4.tcp_max_syn_backlog = 4096
+          net.core.somaxconn = 1024
+
+    - name: Áp dụng cấu hình hàng đợi TCP
+      ansible.builtin.command:
+        argv: [/usr/sbin/sysctl, -p, /etc/sysctl.d/99-meko-team-network.conf]
+      changed_when: false
 
     - name: Tạo tài khoản riêng cho mỗi đội
       ansible.builtin.user:
