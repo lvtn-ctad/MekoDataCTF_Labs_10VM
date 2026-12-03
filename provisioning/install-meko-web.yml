@@ -1,6 +1,6 @@
 ---
 - name: Cài Meko Boutique vào từng VM đội
-  hosts: mekoteams
+  hosts: 'team1:team2:team3:team4:team5:team6:team7:team8:team9:team10'
   become: true
   gather_facts: false
   vars:
@@ -11,6 +11,15 @@
         that:
           - inventory_hostname in meko_addresses
           - meko_addresses[inventory_hostname] == hostvars[inventory_hostname].user_network_ip
+
+    - name: Đảm bảo thư mục log của Apache tồn tại
+      ansible.builtin.file:
+        path: /var/log/apache2
+        state: directory
+        owner: root
+        group: adm
+        mode: '0750'
+      notify: Restart Apache
 
     - name: Cài Apache, Waitress và runtime Web
       ansible.builtin.apt:

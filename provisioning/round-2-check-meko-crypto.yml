@@ -3,15 +3,16 @@
   hosts: checker
   gather_facts: false
   tasks:
-    - name: Xác nhận có đội trong inventory
+    - name: Xác nhận inventory có đủ 10 đội
       ansible.builtin.assert:
-        that: groups.get('mekoteams', []) | length > 0
+        that: meko_addresses.keys() | difference(groups['all']) | length == 0
+        fail_msg: "Inventory thiếu các đội {{ meko_addresses.keys() | difference(groups['all']) | sort | join(', ') }}."
 
     - name: Kiểm tra cổng TCP dịch vụ của từng đội
       ansible.builtin.wait_for:
         host: '{{ hostvars[item.0].user_network_ip }}'
         port: '{{ item.1 }}'
         timeout: 5
-      loop: '{{ groups.mekoteams | product(meko_crypto_health_ports) | list }}'
+      loop: '{{ meko_addresses.keys() | product(meko_crypto_health_ports) | list }}'
       loop_control:
         label: '{{ item.0 }}:{{ item.1 }}'

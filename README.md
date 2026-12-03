@@ -18,6 +18,8 @@ Sandbox có 10 VM đội Kali, một VM Debian `checker` và một router `gatew
 
 Giữ tên `topology.yml` và `provisioning/playbook.yml` để CyberRangeCZ tìm đúng tệp. Nền tảng tạo inventory riêng từ topology. [Cấu trúc Sandbox Definition](https://docs.platform.cyberrange.cz/user-guide-advanced/sandboxes/sandbox-definition/) · [Sandbox Provisioning](https://docs.platform.cyberrange.cz/user-guide-advanced/sandboxes/sandbox-provisioning/)
 
+Các play cài đặt chọn trực tiếp `team1` đến `team10` theo tên host, nên chạy được với inventory do Sandbox tạo trước khi đổi tên nhóm. Hai play kiểm tra đối chiếu đủ 10 tên đội trong inventory.
+
 ## Chuẩn bị VM
 
 Với inventory thủ công, tài khoản quản trị mặc định là `debian` và cần quyền `become` trên các VM. Nếu cấp SSH riêng cho học viên, đặt `meko_team_public_key` trong `provisioning/host_vars/teamN.yml` cho từng đội. Playbook tạo tài khoản đội với mật khẩu khóa và thêm khóa công khai đã cấp.
