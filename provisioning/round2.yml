@@ -1,0 +1,126 @@
+---
+- name: Cài Crypto AD cho vòng 2 vào từng VM đội
+  hosts: meko_teams
+  become: true
+  gather_facts: false
+  vars:
+    crypto_ad_source: '{{ playbook_dir }}/../round2/crypto_ad'
+    crypto_ad_runtime: /opt/meko-crypto
+    crypto_ad_services:
+      curveball: 9011
+      padding_oracle: 9012
+      ecdsa_nonce: 9013
+  tasks:
+    - name: Cài Python và runtime Crypto
+      ansible.builtin.apt:
+        name: [python3, python3-ecdsa, python3-pycryptodome]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Tạo thư mục runtime, cấu hình và dữ liệu Crypto
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        owner: '{{ item.owner }}'
+        group: users
+        mode: '{{ item.mode }}'
+        state: directory
+      loop:
+        - {path: '{{ crypto_ad_runtime }}', owner: root, mode: '0775'}
+        - {path: /etc/meko-crypto, owner: root, mode: '0750'}
+        - {path: /var/lib/meko-crypto, owner: '{{ inventory_hostname }}', mode: '0750'}
+
+    - name: Tạo cấu hình riêng của đội khi cài lần đầu
+      ansible.builtin.copy:
+        dest: /etc/meko-crypto/service.json
+        owner: root
+        group: users
+        mode: '0640'
+        force: false
+        content: >-
+          {{ {'team': inventory_hostname,
+              'data_dir': '/var/lib/meko-crypto',
+              'patched': '0',
+              'admin_token': lookup('ansible.builtin.password', '/dev/null length=64 chars=hexdigits')}
+              | to_nice_json }}
+      no_log: true
+      notify: Restart Crypto AD services
+
+    - name: Cài bộ khởi chạy service.py và protocol.py
+      ansible.builtin.copy:
+        src: '{{ crypto_ad_source }}/{{ item }}'
+        dest: '{{ crypto_ad_runtime }}/{{ item }}'
+        owner: root
+        group: users
+        mode: '0664'
+      loop: [service.py, protocol.py]
+      notify: Restart Crypto AD services
+
+    - name: Cài các module thử thách Crypto
+      ansible.builtin.copy:
+        src: '{{ crypto_ad_source }}/challenges/'
+        dest: '{{ crypto_ad_runtime }}/challenges/'
+        owner: root
+        group: users
+        mode: 'u=rwX,g=rwX,o=rX'
+        directory_mode: '0775'
+      notify: Restart Crypto AD services
+
+    - name: Kiểm tra điểm chạy của Crypto AD
+      ansible.builtin.command:
+        chdir: '{{ crypto_ad_runtime }}'
+        argv: [/usr/sbin/runuser, -u, '{{ inventory_hostname }}', --, /usr/bin/python3, '{{ crypto_ad_runtime }}/service.py', --help]
+      environment:
+        PYTHONDONTWRITEBYTECODE: '1'
+        PYTHONPATH: ''
+      changed_when: false
+
+    - name: Cài systemd template cho ba dịch vụ Crypto
+      ansible.builtin.template:
+        src: templates/meko-crypto.service.j2
+        dest: /etc/systemd/system/meko-crypto@.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Crypto AD services
+
+    - name: Cho phép đội khởi động lại các dịch vụ Crypto của mình
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/meko-team-crypto
+        owner: root
+        group: root
+        mode: '0440'
+        validate: '/usr/sbin/visudo -cf %s'
+        content: |
+          {% for service in crypto_ad_services %}
+          {{ inventory_hostname }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart meko-crypto@{{ service }}.service
+          {% endfor %}
+
+    - name: Bật và khởi chạy ba dịch vụ Crypto
+      ansible.builtin.systemd:
+        name: 'meko-crypto@{{ item }}.service'
+        daemon_reload: true
+        enabled: true
+        state: started
+      loop: '{{ crypto_ad_services.keys() | list }}'
+
+    - name: Áp dụng các lần khởi động lại Crypto AD
+      ansible.builtin.meta: flush_handlers
+
+    - name: Kiểm tra cổng TCP Crypto AD trên từng VM đội
+      ansible.builtin.wait_for:
+        host: '{{ meko_addresses[inventory_hostname] }}'
+        port: '{{ item.value }}'
+        state: started
+        timeout: 20
+      loop: '{{ crypto_ad_services | dict2items }}'
+      loop_control:
+        label: '{{ item.key }}:{{ item.value }}'
+
+  handlers:
+    - name: Restart Crypto AD services
+      ansible.builtin.systemd:
+        name: 'meko-crypto@{{ item }}.service'
+        daemon_reload: true
+        state: restarted
+      loop: '{{ crypto_ad_services.keys() | list }}'

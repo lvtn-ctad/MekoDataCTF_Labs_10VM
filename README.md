@@ -9,9 +9,10 @@ Sandbox có 10 VM đội Kali, một VM Debian `checker` và một router `gatew
 | `provisioning/playbook.yml` | Điểm vào CyberRangeCZ để chuẩn bị cả VM đội và VM checker |
 | `provisioning/prepare-meko-teams.yml` | Gói hệ điều hành, cấu hình TCP và tài khoản SSH riêng của các đội |
 | `provisioning/prepare-meko-checker.yml` | Môi trường Python trên VM checker |
-| `meko-boutique/` | App Boutique độc lập, gồm mã gốc từ `team1`, mô-đun hỗ trợ còn thiếu và tệp dependencies |
-| `meko-crypto/` | App Crypto độc lập, gồm các thử thách từ `team1`, bộ khởi chạy TCP, protocol và tệp dependencies |
-| `provisioning/install-meko-services.yml` | Cài và bật cả hai dịch vụ trên `team1`–`team10` |
+| `app/` | Web MVC theo bố cục Full Rounds, gồm mã gốc từ `team1`, lifecycle và dependencies |
+| `round2/crypto_ad/` | Dịch vụ Crypto theo bố cục vòng 2 của Full Rounds, gồm thử thách từ `team1`, runtime và dependencies |
+| `provisioning/install-meko-web.yml` | Cài app Web và Apache reverse proxy cho vòng 1 |
+| `provisioning/round2.yml` | Cài ba systemd services Crypto AD cho vòng 2 |
 | `provisioning/round-1-check-meko-boutique.yml` | Kiểm tra `GET /health` trên HTTP 80 và đối chiếu tên đội |
 | `provisioning/round-2-check-meko-crypto.yml` | Kiểm tra kết nối TCP trên 9011–9013 |
 
@@ -44,4 +45,4 @@ ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/round-1-check-me
 ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/round-2-check-meko-crypto.yml
 ```
 
-Mỗi đội nhận cấu hình Crypto và mật khẩu khu nhân viên ngẫu nhiên riêng ở lần cài đầu. Ansible không ghi các giá trị bí mật đó vào Git. `team1/meko-crypto` có các module thử thách nhưng thiếu bộ khởi chạy `service.py` và `protocol.py`. Hai tệp này cùng mô-đun `lifecycle.py` của Boutique được lấy từ `rounds_crypto_web.zip`. Mã ứng dụng và các thử thách từ `team1` được giữ nguyên.
+Mỗi đội nhận cấu hình Crypto và mật khẩu khu nhân viên ngẫu nhiên riêng ở lần cài đầu. Ansible không ghi các giá trị bí mật đó vào Git. `team1/meko-crypto` có các module thử thách nhưng thiếu bộ khởi chạy `service.py` và `protocol.py`. Hai tệp này cùng mô-đun `lifecycle.py` của Web được lấy từ `rounds_crypto_web.zip`. Mã ứng dụng và các thử thách từ `team1` được giữ nguyên. Cây mã nguồn và các đường dẫn triển khai theo bố cục `app/` và `round2/crypto_ad/` của Full Rounds 6 VM.
