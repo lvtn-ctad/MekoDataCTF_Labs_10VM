@@ -9,9 +9,8 @@ Sandbox có 10 VM đội Kali, một VM Debian `checker` và một router `gatew
 | `provisioning/playbook.yml` | Điểm vào CyberRangeCZ để chuẩn bị cả VM đội và VM checker |
 | `provisioning/prepare-meko-teams.yml` | Gói hệ điều hành, cấu hình TCP và tài khoản SSH riêng của các đội |
 | `provisioning/prepare-meko-checker.yml` | Môi trường Python trên VM checker |
-| `meko-boutique/` | Mã Meko Boutique lấy từ `team1/meko-boutique`, không thay đổi nội dung dịch vụ |
-| `meko-boutique-support/lifecycle.py` | Mô-đun hỗ trợ cần thiết mà thư mục Boutique nguồn đang import |
-| `meko-crypto/` | Các thử thách Crypto từ `team1/meko-crypto` và bộ khởi chạy TCP, protocol của Full Rounds 6 VM |
+| `meko-boutique/` | App Boutique độc lập, gồm mã gốc từ `team1`, mô-đun hỗ trợ còn thiếu và tệp dependencies |
+| `meko-crypto/` | App Crypto độc lập, gồm các thử thách từ `team1`, bộ khởi chạy TCP, protocol và tệp dependencies |
 | `provisioning/install-meko-services.yml` | Cài và bật cả hai dịch vụ trên `team1`–`team10` |
 | `provisioning/round-1-check-meko-boutique.yml` | Kiểm tra `GET /health` trên HTTP 80 và đối chiếu tên đội |
 | `provisioning/round-2-check-meko-crypto.yml` | Kiểm tra kết nối TCP trên 9011–9013 |
@@ -45,4 +44,4 @@ ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/round-1-check-me
 ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/round-2-check-meko-crypto.yml
 ```
 
-Mỗi đội nhận cấu hình Crypto và mật khẩu khu nhân viên ngẫu nhiên riêng ở lần cài đầu. Ansible không ghi các giá trị bí mật đó vào Git. Thư mục nguồn `team1/meko-crypto` chỉ có các module thử thách và công cụ checker. `service.py` và `protocol.py` cần để khởi chạy các module là bộ runtime hiện có trong `full_rounds_6_VM`. Mã thử thách Crypto và mã Boutique được sao chép nguyên trạng.
+Mỗi đội nhận cấu hình Crypto và mật khẩu khu nhân viên ngẫu nhiên riêng ở lần cài đầu. Ansible không ghi các giá trị bí mật đó vào Git. `team1/meko-crypto` có các module thử thách nhưng thiếu bộ khởi chạy `service.py` và `protocol.py`. Hai tệp này cùng mô-đun `lifecycle.py` của Boutique được lấy từ `rounds_crypto_web.zip`. Mã ứng dụng và các thử thách từ `team1` được giữ nguyên.

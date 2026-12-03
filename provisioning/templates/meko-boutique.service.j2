@@ -9,7 +9,7 @@ Type=simple
 User=meko-web
 Group=users
 WorkingDirectory=/opt/meko-boutique
-Environment=PYTHONPATH=/usr/local/lib/meko-boutique-support
+Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=TEAM_ID={{ inventory_hostname }}
 Environment=MEKO_DATA=/var/lib/meko-boutique
 Environment=HOST=127.0.0.1

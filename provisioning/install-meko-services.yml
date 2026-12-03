@@ -5,7 +5,6 @@
   gather_facts: false
   vars:
     meko_boutique_source: '{{ playbook_dir }}/../meko-boutique'
-    meko_boutique_support_source: '{{ playbook_dir }}/../meko-boutique-support'
     meko_crypto_source: '{{ playbook_dir }}/../meko-crypto'
     meko_crypto_runtime: /opt/meko-crypto
     meko_crypto_services:
@@ -53,7 +52,6 @@
       loop:
         - {path: /opt/meko-boutique, owner: '{{ inventory_hostname }}', group: users, mode: '0775'}
         - {path: /opt/meko-crypto, owner: '{{ inventory_hostname }}', group: users, mode: '0775'}
-        - {path: /usr/local/lib/meko-boutique-support, owner: root, group: root, mode: '0755'}
         - {path: /var/lib/meko-boutique, owner: meko-web, group: meko-web, mode: '0700'}
         - {path: /var/lib/meko-crypto, owner: '{{ inventory_hostname }}', group: users, mode: '0750'}
         - {path: /etc/meko-boutique, owner: root, group: root, mode: '0750'}
@@ -67,15 +65,6 @@
         group: users
         mode: 'u=rwX,g=rwX,o=rX'
         directory_mode: '0775'
-      notify: Restart Meko Boutique
-
-    - name: Cài thư viện vòng đời cần bởi mã Boutique
-      ansible.builtin.copy:
-        src: '{{ meko_boutique_support_source }}/lifecycle.py'
-        dest: /usr/local/lib/meko-boutique-support/lifecycle.py
-        owner: root
-        group: root
-        mode: '0644'
       notify: Restart Meko Boutique
 
     - name: Tạo mật khẩu ngẫu nhiên riêng của cửa hàng khi cài lần đầu

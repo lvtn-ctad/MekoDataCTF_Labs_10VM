@@ -10,6 +10,7 @@ Type=simple
 User={{ inventory_hostname }}
 Group=users
 WorkingDirectory=/opt/meko-crypto
+Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 /opt/meko-crypto/service.py --service %i --config /etc/meko-crypto/service.json --host {{ meko_addresses[inventory_hostname] }}
 Restart=on-failure
 RestartSec=2
