@@ -5,7 +5,7 @@
   tasks:
     - name: Xác nhận có đội trong inventory
       ansible.builtin.assert:
-        that: groups.get('meko-teams', []) | length > 0
+        that: groups.get('mekoteams', []) | length > 0
 
     - name: Kiểm tra HTTP health của từng đội
       ansible.builtin.uri:
@@ -14,7 +14,7 @@
         use_proxy: false
         status_code: 200
         timeout: 5
-      loop: "{{ groups['meko-teams'] }}"
+      loop: '{{ groups.mekoteams }}'
       register: meko_boutique_health
       failed_when: >-
         meko_boutique_health.status != 200 or

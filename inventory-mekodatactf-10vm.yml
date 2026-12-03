@@ -6,7 +6,7 @@ all:
     checker:
       ansible_host: 10.90.0.30
   children:
-    meko-teams:
+    mekoteams:
       vars:
         user_network_ip: '{{ ansible_host }}'
       hosts:

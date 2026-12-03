@@ -1,6 +1,6 @@
 ---
 - name: Cài Meko Boutique vào từng VM đội
-  hosts: meko-teams
+  hosts: mekoteams
   become: true
   gather_facts: false
   vars:
@@ -44,7 +44,7 @@
         mode: '{{ item.mode }}'
       loop:
         - {path: /opt/meko-boutique, owner: '{{ inventory_hostname }}', group: users, mode: '0775'}
-        - {path: /var/lib/meko-boutique, owner: meko-web, group: meko-web, mode: '0700'}
+        - {path: /var/lib/meko-boutique, owner: meko-web, group: users, mode: '0700'}
         - {path: /etc/meko-boutique, owner: root, group: root, mode: '0750'}
 
     - name: Cài toàn bộ Web app từ app/

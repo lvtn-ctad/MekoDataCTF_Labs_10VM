@@ -5,13 +5,13 @@
   tasks:
     - name: Xác nhận có đội trong inventory
       ansible.builtin.assert:
-        that: groups.get('meko-teams', []) | length > 0
+        that: groups.get('mekoteams', []) | length > 0
 
     - name: Kiểm tra cổng TCP dịch vụ của từng đội
       ansible.builtin.wait_for:
         host: '{{ hostvars[item.0].user_network_ip }}'
         port: '{{ item.1 }}'
         timeout: 5
-      loop: "{{ groups['meko-teams'] | product(meko_crypto_health_ports) | list }}"
+      loop: '{{ groups.mekoteams | product(meko_crypto_health_ports) | list }}'
       loop_control:
         label: '{{ item.0 }}:{{ item.1 }}'
