@@ -4,3 +4,12 @@
 
 - name: Chuẩn bị VM checker
   ansible.builtin.import_playbook: prepare-meko-checker.yml
+
+- name: Cài Meko Boutique và Meko Crypto trên 10 VM đội
+  ansible.builtin.import_playbook: install-meko-services.yml
+
+- name: Kiểm tra Meko Boutique trên 10 VM đội
+  ansible.builtin.import_playbook: round-1-check-meko-boutique.yml
+
+- name: Kiểm tra Meko Crypto trên 10 VM đội
+  ansible.builtin.import_playbook: round-2-check-meko-crypto.yml

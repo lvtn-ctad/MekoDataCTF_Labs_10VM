@@ -1,0 +1,255 @@
+---
+- name: Cài đặt và khởi chạy hai dịch vụ Meko cho 10 đội
+  hosts: meko_teams
+  become: true
+  gather_facts: false
+  vars:
+    meko_boutique_source: '{{ playbook_dir }}/../meko-boutique'
+    meko_boutique_support_source: '{{ playbook_dir }}/../meko-boutique-support'
+    meko_crypto_source: '{{ playbook_dir }}/../meko-crypto'
+    meko_crypto_runtime: /opt/meko-crypto
+    meko_crypto_services:
+      curveball: 9011
+      padding_oracle: 9012
+      ecdsa_nonce: 9013
+  tasks:
+    - name: Xác nhận máy có địa chỉ đội tương ứng
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname in meko_addresses
+          - meko_addresses[inventory_hostname] == hostvars[inventory_hostname].user_network_ip
+
+    - name: Cài runtime cho Meko Boutique, Meko Crypto và Apache
+      ansible.builtin.apt:
+        name:
+          - apache2
+          - libapache2-mod-evasive
+          - python3
+          - python3-ecdsa
+          - python3-flask
+          - python3-pycryptodome
+          - python3-waitress
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Tạo tài khoản dịch vụ Meko Boutique
+      ansible.builtin.user:
+        name: meko-web
+        system: true
+        shell: /usr/sbin/nologin
+        create_home: false
+        group: users
+        groups: users
+        append: true
+
+    - name: Tạo thư mục cài đặt và dữ liệu cho các dịch vụ
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: directory
+        owner: '{{ item.owner }}'
+        group: '{{ item.group }}'
+        mode: '{{ item.mode }}'
+      loop:
+        - {path: /opt/meko-boutique, owner: '{{ inventory_hostname }}', group: users, mode: '0775'}
+        - {path: /opt/meko-crypto, owner: '{{ inventory_hostname }}', group: users, mode: '0775'}
+        - {path: /usr/local/lib/meko-boutique-support, owner: root, group: root, mode: '0755'}
+        - {path: /var/lib/meko-boutique, owner: meko-web, group: meko-web, mode: '0700'}
+        - {path: /var/lib/meko-crypto, owner: '{{ inventory_hostname }}', group: users, mode: '0750'}
+        - {path: /etc/meko-boutique, owner: root, group: root, mode: '0750'}
+        - {path: /etc/meko-crypto, owner: root, group: users, mode: '0750'}
+
+    - name: Cài mã nguồn nguyên trạng của Meko Boutique
+      ansible.builtin.copy:
+        src: '{{ meko_boutique_source }}/'
+        dest: /opt/meko-boutique/
+        owner: '{{ inventory_hostname }}'
+        group: users
+        mode: 'u=rwX,g=rwX,o=rX'
+        directory_mode: '0775'
+      notify: Restart Meko Boutique
+
+    - name: Cài thư viện vòng đời cần bởi mã Boutique
+      ansible.builtin.copy:
+        src: '{{ meko_boutique_support_source }}/lifecycle.py'
+        dest: /usr/local/lib/meko-boutique-support/lifecycle.py
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Meko Boutique
+
+    - name: Tạo mật khẩu ngẫu nhiên riêng của cửa hàng khi cài lần đầu
+      ansible.builtin.copy:
+        dest: /etc/meko-boutique/staff.env
+        owner: root
+        group: root
+        mode: '0600'
+        force: false
+        content: "MEKO_STAFF_PASSWORD={{ lookup('ansible.builtin.password', '/dev/null length=64 chars=hexdigits') | hash('sha256') }}\n"
+      no_log: true
+      notify: Restart Meko Boutique
+
+    - name: Cài systemd unit cho cửa hàng của đội
+      ansible.builtin.template:
+        src: templates/meko-boutique.service.j2
+        dest: /etc/systemd/system/meko-boutique.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Meko Boutique
+
+    - name: Cài reverse proxy Apache trên cổng Full Rounds 80
+      ansible.builtin.copy:
+        dest: /etc/apache2/sites-available/meko-boutique.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          <VirtualHost *:{{ meko_boutique_health_port }}>
+            ServerName {{ meko_addresses[inventory_hostname] }}
+            ProxyPreserveHost On
+            ProxyPass / http://127.0.0.1:8080/
+            ProxyPassReverse / http://127.0.0.1:8080/
+            ErrorLog ${APACHE_LOG_DIR}/meko-error.log
+            CustomLog ${APACHE_LOG_DIR}/meko-access.log combined
+          </VirtualHost>
+      notify: Restart Apache
+
+    - name: Bật các module Apache cho reverse proxy
+      ansible.builtin.command:
+        argv: [/usr/sbin/a2enmod, '{{ item }}']
+      loop:
+        - proxy
+        - proxy_http
+        - headers
+      register: meko_apache_module
+      changed_when: "'already enabled' not in meko_apache_module.stdout"
+      notify: Restart Apache
+
+    - name: Tắt Apache site mặc định
+      ansible.builtin.file:
+        path: /etc/apache2/sites-enabled/000-default.conf
+        state: absent
+      notify: Restart Apache
+
+    - name: Bật site Meko Boutique
+      ansible.builtin.file:
+        src: /etc/apache2/sites-available/meko-boutique.conf
+        dest: /etc/apache2/sites-enabled/meko-boutique.conf
+        state: link
+        owner: root
+        group: root
+      notify: Restart Apache
+
+    - name: Cài mã nguồn dịch vụ Crypto và các thử thách của đội
+      ansible.builtin.copy:
+        src: '{{ meko_crypto_source }}/'
+        dest: '{{ meko_crypto_runtime }}/'
+        owner: '{{ inventory_hostname }}'
+        group: users
+        mode: 'u=rwX,g=rwX,o=rX'
+        directory_mode: '0775'
+      notify: Restart Meko Crypto services
+
+    - name: Tạo cấu hình Crypto riêng của đội khi cài lần đầu
+      ansible.builtin.copy:
+        dest: /etc/meko-crypto/service.json
+        owner: '{{ inventory_hostname }}'
+        group: users
+        mode: '0640'
+        force: false
+        content: >-
+          {{ {'team': inventory_hostname,
+              'data_dir': '/var/lib/meko-crypto',
+              'patched': '0',
+              'admin_token': lookup('ansible.builtin.password', '/dev/null length=64 chars=hexdigits')}
+              | to_nice_json }}
+      no_log: true
+      notify: Restart Meko Crypto services
+
+    - name: Cài systemd unit cho ba dịch vụ Crypto
+      ansible.builtin.template:
+        src: templates/meko-crypto.service.j2
+        dest: /etc/systemd/system/meko-crypto@.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Meko Crypto services
+
+    - name: Cho phép đội khởi động lại các dịch vụ của chính mình
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/meko-team-services
+        owner: root
+        group: root
+        mode: '0440'
+        validate: '/usr/sbin/visudo -cf %s'
+        content: |
+          {{ inventory_hostname }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart meko-boutique.service
+          {% for service in meko_crypto_services %}
+          {{ inventory_hostname }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart meko-crypto@{{ service }}.service
+          {% endfor %}
+
+    - name: Bật và khởi chạy Meko Boutique
+      ansible.builtin.systemd:
+        name: meko-boutique.service
+        daemon_reload: true
+        enabled: true
+        state: started
+      notify: Restart Meko Boutique
+
+    - name: Bật và khởi chạy ba dịch vụ Meko Crypto
+      ansible.builtin.systemd:
+        name: 'meko-crypto@{{ item }}.service'
+        daemon_reload: true
+        enabled: true
+        state: started
+      loop: '{{ meko_crypto_services.keys() | list }}'
+      notify: Restart Meko Crypto services
+
+    - name: Áp dụng các lần khởi động lại dịch vụ đã đăng ký
+      ansible.builtin.meta: flush_handlers
+
+    - name: Chờ Boutique phản hồi cục bộ trên HTTP 80
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1:{{ meko_boutique_health_port }}{{ meko_boutique_health_path }}'
+        follow_redirects: none
+        use_proxy: false
+        status_code: 200
+        timeout: 5
+      register: meko_local_boutique_health
+      retries: 10
+      delay: 2
+      until: >-
+        meko_local_boutique_health.status == 200 and
+        (meko_local_boutique_health.json | default({})).get('team') == inventory_hostname
+
+    - name: Chờ các dịch vụ Crypto lắng nghe trên cổng Full Rounds
+      ansible.builtin.wait_for:
+        host: '{{ meko_addresses[inventory_hostname] }}'
+        port: '{{ item.value }}'
+        state: started
+        timeout: 20
+      loop: '{{ meko_crypto_services | dict2items }}'
+      loop_control:
+        label: '{{ item.key }}:{{ item.value }}'
+
+  handlers:
+    - name: Restart Meko Boutique
+      ansible.builtin.systemd:
+        name: meko-boutique.service
+        daemon_reload: true
+        state: restarted
+
+    - name: Restart Apache
+      ansible.builtin.systemd:
+        name: apache2.service
+        daemon_reload: true
+        enabled: true
+        state: restarted
+
+    - name: Restart Meko Crypto services
+      ansible.builtin.systemd:
+        name: 'meko-crypto@{{ item }}.service'
+        daemon_reload: true
+        state: restarted
+      loop: '{{ meko_crypto_services.keys() | list }}'

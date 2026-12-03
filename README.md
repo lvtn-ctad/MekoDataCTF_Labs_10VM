@@ -9,6 +9,10 @@ Sandbox có 10 VM đội Kali, một VM Debian `checker` và một router `gatew
 | `provisioning/playbook.yml` | Điểm vào CyberRangeCZ để chuẩn bị cả VM đội và VM checker |
 | `provisioning/prepare-meko-teams.yml` | Gói hệ điều hành, cấu hình TCP và tài khoản SSH riêng của các đội |
 | `provisioning/prepare-meko-checker.yml` | Môi trường Python trên VM checker |
+| `meko-boutique/` | Mã Meko Boutique lấy từ `team1/meko-boutique`, không thay đổi nội dung dịch vụ |
+| `meko-boutique-support/lifecycle.py` | Mô-đun hỗ trợ cần thiết mà thư mục Boutique nguồn đang import |
+| `meko-crypto/` | Các thử thách Crypto từ `team1/meko-crypto` và bộ khởi chạy TCP, protocol của Full Rounds 6 VM |
+| `provisioning/install-meko-services.yml` | Cài và bật cả hai dịch vụ trên `team1`–`team10` |
 | `provisioning/round-1-check-meko-boutique.yml` | Kiểm tra `GET /health` trên HTTP 80 và đối chiếu tên đội |
 | `provisioning/round-2-check-meko-crypto.yml` | Kiểm tra kết nối TCP trên 9011–9013 |
 
@@ -23,15 +27,22 @@ ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/playbook.yml --l
 ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/playbook.yml
 ```
 
-## Kịch bản dịch vụ
+## Cài và kiểm tra dịch vụ
 
-Sau bước chuẩn bị VM, chạy playbook của kịch bản với cùng inventory và dùng `hosts: meko_teams` cho các tác vụ trên 10 đội. Các gói ứng dụng, cấu hình cổng, desktop nếu cần và quy trình kiểm tra riêng thuộc playbook của kịch bản.
+Entry point chính chạy theo thứ tự: chuẩn bị 10 VM đội, chuẩn bị VM checker, cài ứng dụng và cấu hình systemd, rồi kiểm tra dịch vụ từ từng VM đội và từ checker. Dịch vụ dùng HTTP 80 cho Boutique và TCP 9011–9013 cho Crypto.
+
+```bash
+ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/playbook.yml --list-hosts
+ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/playbook.yml
+```
 
 ### Kiểm tra khi dùng cổng Full Rounds
 
-Chạy hai playbook sau khi các bản dịch vụ đã vá được cài trên VM đội. Mỗi bản Boutique cần trả `status: ok`, `service: meko-boutique` và `team` bằng tên VM tại `/health`. Kiểm tra Crypto xác nhận cổng đang lắng nghe. Cấu hình cổng nằm trong `provisioning/group_vars/all.yml`.
+Khi cài đặt từ entry point, hai kiểm tra chạy sau bước khởi động dịch vụ. Có thể chạy lại riêng hai playbook này sau khi cập nhật dịch vụ. Boutique cần trả `status: ok`, `service: meko-boutique` và `team` bằng tên VM tại `/health`. Crypto được kiểm tra từng cổng TCP.
 
 ```bash
 ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/round-1-check-meko-boutique.yml
 ansible-playbook -i inventory-mekodatactf-10vm.yml provisioning/round-2-check-meko-crypto.yml
 ```
+
+Mỗi đội nhận cấu hình Crypto và mật khẩu khu nhân viên ngẫu nhiên riêng ở lần cài đầu. Ansible không ghi các giá trị bí mật đó vào Git. Thư mục nguồn `team1/meko-crypto` chỉ có các module thử thách và công cụ checker. `service.py` và `protocol.py` cần để khởi chạy các module là bộ runtime hiện có trong `full_rounds_6_VM`. Mã thử thách Crypto và mã Boutique được sao chép nguyên trạng.

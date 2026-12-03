@@ -2,3 +2,14 @@
 meko_boutique_health_port: 80
 meko_boutique_health_path: /health
 meko_crypto_health_ports: [9011, 9012, 9013]
+meko_addresses:
+  team1: 10.90.0.11
+  team2: 10.90.0.12
+  team3: 10.90.0.13
+  team4: 10.90.0.14
+  team5: 10.90.0.15
+  team6: 10.90.0.16
+  team7: 10.90.0.17
+  team8: 10.90.0.18
+  team9: 10.90.0.19
+  team10: 10.90.0.20
